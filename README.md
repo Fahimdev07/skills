@@ -13,7 +13,7 @@ My personal collection of [Claude Code](https://claude.com/claude-code) skills.
 Clone the repo and link each skill into your Claude skills folder:
 
 ```bash
-git clone <this-repo-url> ~/skills
+git clone https://github.com/Fahimdev07/skills.git ~/skills
 mkdir -p ~/.claude/skills
 ln -s ~/skills/skills/* ~/.claude/skills/
 ```
