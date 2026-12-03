@@ -16,6 +16,8 @@ Before Phase 1, have these three facts in hand. Take them from the arguments, th
 - **Material**: the syllabus, notes, or unit list. Without it, ask for it.
 - **Time budget**: the total hours available. If none is given, estimate without a cap.
 
+When a notes vault is configured (see [Study notes](#study-notes)), check it for this exam's folder first. If a Blueprint is there, show the progress and offer to resume at the first unticked topic, with its review list and remaining time, instead of starting over.
+
 ## Phase 1: Blueprint
 
 Analyse all the material and produce a **Blueprint** covering every unit before teaching anything. For each unit:
@@ -45,3 +47,15 @@ Close every topic with one quick **concept-check** question that requires recall
 - When they reply with just "okay" or similar, invite them to answer the question in their own words first: active recall is what makes it stick.
 
 At the end of each unit, give a short recap of its high-yield points, the review list so far, and how much of the time budget remains. After the last unit, revisit every topic on the review list.
+
+## Study notes
+
+Study notes make the session resumable: a later conversation picks up from the files rather than the chat. Keep them when the user's instructions (such as their CLAUDE.md) name an Obsidian or Markdown notes vault; otherwise the session lives in chat only, and nothing below applies.
+
+Write everything to one exam folder, `Projects/<Exam name>/` in the vault (or the vault's own project folder, if its CLAUDE.md names a different one), in Obsidian Flavored Markdown:
+
+- `Blueprint.md`: the confirmed Blueprint, every topic a `- [ ]` checkbox, high-yield topics tagged `#high-yield`, plus the time budget and time remaining. Write it when the user confirms the plan.
+- `Topics/<Topic name>.md`: one note per topic, written when the topic closes: the explanation, the analogy, the example, and the concept-check question with the user's final answer. Link it from its Blueprint line with a `[[wikilink]]`.
+- `Review list.md`: the review list, kept current as topics are added and later cleared.
+
+When a topic closes, tick its Blueprint checkbox, update the time remaining, and write its topic note. Each topic costs one quiet set of file writes, never an extra message, so the teaching rhythm stays the same. Done when the Blueprint's ticks, the topic notes, and the review list all match where the session stands.
