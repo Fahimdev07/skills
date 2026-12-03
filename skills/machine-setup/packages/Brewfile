@@ -1,0 +1,8 @@
+# macOS packages for machine-setup. Install with: brew bundle --file=packages/Brewfile
+brew "git"
+brew "gh"
+brew "node"
+brew "uv"
+cask "claude"         # Claude desktop app
+cask "google-chrome"  # for the Claude in Chrome extension
+cask "obsidian"
