@@ -1,14 +1,18 @@
 #!/usr/bin/env node
 // Configures Claude Code from config/claude.json on macOS, Windows or Linux.
 // Safe to re-run: anything already in place is skipped, and nothing is overwritten.
-// Usage: node scripts/configure-claude.mjs [--dry-run]
+// Usage: node scripts/configure-claude.mjs [--dry-run] [--skip name1,name2]
+//   --skip  items to leave out: a marketplace, plugin, MCP server or skill name, CLAUDE.md, or vault
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const dryRun = process.argv.includes('--dry-run');
+const argv = process.argv.slice(2);
+const dryRun = argv.includes('--dry-run');
+const skipArg = argv[argv.indexOf('--skip') + 1] ?? '';
+const skip = new Set(argv.includes('--skip') ? skipArg.split(',').map((s) => s.trim()).filter(Boolean) : []);
 const skillDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const repoSkills = path.resolve(skillDir, '..');
 const claudeHome = path.join(os.homedir(), '.claude');
@@ -23,7 +27,9 @@ function claude(args) {
   return { ok: r.status === 0, out: `${r.stdout ?? ''}${r.stderr ?? ''}` };
 }
 
-function act(label, fn) {
+// name: what --skip matches; label: what the report shows.
+function act(name, label, fn) {
+  if (skip.has(name)) return report.skipped.push(`${label} (skipped by request)`);
   if (dryRun) return report.done.push(`[dry run] ${label}`);
   try {
     const ok = fn();
@@ -38,18 +44,18 @@ function act(label, fn) {
 const marketplaces = claude(['plugin', 'marketplace', 'list']).out;
 for (const m of config.marketplaces) {
   if (marketplaces.includes(m.name)) report.skipped.push(`marketplace ${m.name}`);
-  else act(`marketplace ${m.name}`, () => claude(['plugin', 'marketplace', 'add', m.source]).ok);
+  else act(m.name, `marketplace ${m.name}`, () => claude(['plugin', 'marketplace', 'add', m.source]).ok);
 }
 const plugins = claude(['plugin', 'list']).out;
 for (const p of config.plugins) {
   if (plugins.includes(p)) report.skipped.push(`plugin ${p}`);
-  else act(`plugin ${p}`, () => claude(['plugin', 'install', p, '--scope', 'user']).ok);
+  else act(p, `plugin ${p}`, () => claude(['plugin', 'install', p, '--scope', 'user']).ok);
 }
 
 // 2. MCP servers
 for (const s of config.mcpServers) {
   if (claude(['mcp', 'get', s.name]).ok) report.skipped.push(`MCP server ${s.name}`);
-  else act(`MCP server ${s.name}`, () =>
+  else act(s.name, `MCP server ${s.name}`, () =>
     claude(['mcp', 'add', '--scope', 'user', '--transport', s.transport, s.name, s.url]).ok);
 }
 
@@ -57,7 +63,7 @@ for (const s of config.mcpServers) {
 const globalMd = path.join(claudeHome, 'CLAUDE.md');
 const repoMd = path.join(skillDir, 'config', 'CLAUDE.md');
 if (!fs.existsSync(globalMd)) {
-  act('global CLAUDE.md', () => { fs.mkdirSync(claudeHome, { recursive: true }); fs.copyFileSync(repoMd, globalMd); });
+  act('CLAUDE.md', 'global CLAUDE.md', () => { fs.mkdirSync(claudeHome, { recursive: true }); fs.copyFileSync(repoMd, globalMd); });
 } else if (fs.readFileSync(globalMd, 'utf8') !== fs.readFileSync(repoMd, 'utf8')) {
   report.attention.push(`DIFFERS: ${globalMd} vs ${repoMd}; merge by hand`);
 } else report.skipped.push('global CLAUDE.md');
@@ -71,13 +77,13 @@ for (const name of fs.readdirSync(repoSkills)) {
   let exists = false;
   try { fs.lstatSync(link); exists = true; } catch {}
   if (exists) report.skipped.push(`skill ${name}`);
-  else act(`skill ${name}`, () => { fs.mkdirSync(skillsHome, { recursive: true }); fs.symlinkSync(target, link, 'junction'); });
+  else act(name, `skill ${name}`, () => { fs.mkdirSync(skillsHome, { recursive: true }); fs.symlinkSync(target, link, 'junction'); });
 }
 
 // 5. Obsidian vault: scaffolded only when the folder does not exist.
 const vault = expand(config.vault);
 if (fs.existsSync(vault)) report.skipped.push(`vault ${vault}`);
-else act(`vault ${vault}`, () => {
+else act('vault', `vault ${vault}`, () => {
   for (const d of ['Inbox', 'Notes', 'Projects', 'Daily', 'Attachments']) fs.mkdirSync(path.join(vault, d), { recursive: true });
   fs.copyFileSync(path.join(skillDir, 'config', 'vault', 'CLAUDE.md'), path.join(vault, 'CLAUDE.md'));
 });

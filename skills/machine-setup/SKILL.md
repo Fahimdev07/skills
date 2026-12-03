@@ -19,30 +19,47 @@ Paths below are relative to this skill's folder.
 
 ## 1. Detect
 
-Identify the OS (macOS, Windows, or Linux). Linux has no package list yet: tell the user, skip step 2, and carry on with step 3.
+Identify the OS (macOS, Windows, or Linux). Linux has no package list yet: tell the user, skip the package rows of step 2 and step 3, and carry on with step 4.
 
 Done when you know the OS and which package script applies.
 
-## 2. Install packages
+## 2. Plan
 
-Show the user the package list for this OS and confirm before running, since it installs software:
+Gather what is already on this machine, changing nothing:
 
-- macOS: `bash scripts/install-packages.sh`
-- Windows (PowerShell): `powershell -ExecutionPolicy Bypass -File scripts\install-packages.ps1`
+- Packages: `bash scripts/install-packages.sh --plan` (macOS) or `powershell -ExecutionPolicy Bypass -File scripts\install-packages.ps1 -Plan` (Windows). Each line is `<status><TAB><name><TAB><kind>`.
+- Claude Code config: `node scripts/configure-claude.mjs --dry-run`, when `node` and `claude` are already present. Otherwise every entry in `config/claude.json`, the global `CLAUDE.md`, the skill links and the vault count as "will add".
+
+Present one plan in two tables, Packages and Claude Code, with friendly names (`google-chrome` → Chrome). Mark each row:
+
+- ✓ already installed / already in place
+- ○ will install / will add
+- ↻ will adopt: an app installed outside Homebrew that Homebrew takes over, so later updates come through it
+
+Ask the user to confirm the plan or name items to skip.
+
+Done when the user has confirmed, with any skipped items noted.
+
+## 3. Install packages
+
+Run the package script, passing skipped packages by their name from the plan:
+
+- macOS: `bash scripts/install-packages.sh [--skip name1,name2]`
+- Windows: `powershell -ExecutionPolicy Bypass -File scripts\install-packages.ps1 [-Skip id1,id2]`
 
 Both skip anything already installed, then install Claude Code if it is missing. Windows may show UAC prompts for some installers; tell the user to accept them.
 
 Done when the script exits 0. On failure, report the failing package with its error output and continue with the rest of the steps.
 
-## 3. Configure Claude Code
+## 4. Configure Claude Code
 
-Run `node scripts/configure-claude.mjs --dry-run` and show the user its plan, then run it without `--dry-run`. It adds the marketplaces, plugins and MCP servers, copies the global `CLAUDE.md`, links every skill in this repo into `~/.claude/skills`, and scaffolds the vault, skipping whatever is already in place.
+Run `node scripts/configure-claude.mjs [--skip name1,name2]`, passing Claude Code items the user skipped by their name (a marketplace, plugin, MCP server or skill name, `CLAUDE.md`, or `vault`). It adds the marketplaces, plugins and MCP servers, copies the global `CLAUDE.md`, links every skill in this repo into `~/.claude/skills`, and scaffolds the vault, skipping whatever is already in place.
 
 Under "Needs attention": a `DIFFERS` line means the machine's global `CLAUDE.md` has drifted from `config/CLAUDE.md`. Show the user the diff and merge with them; the merged result goes in both places.
 
 Done when the script exits 0 and every "Needs attention" line is resolved or reported to the user.
 
-## 4. Hand over the manual steps
+## 5. Hand over the manual steps
 
 List only the steps still outstanding on this machine, in this order:
 
@@ -54,7 +71,7 @@ List only the steps still outstanding on this machine, in this order:
 
 Done when the user has the list.
 
-## 5. Verify
+## 6. Verify
 
 Run and report each as pass or fail:
 

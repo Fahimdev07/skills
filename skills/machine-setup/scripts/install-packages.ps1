@@ -1,19 +1,44 @@
 # Installs the machine-setup packages on Windows with winget. Safe to re-run: installed packages are skipped.
-# Run from PowerShell:  powershell -ExecutionPolicy Bypass -File scripts\install-packages.ps1
+#
+# Usage (PowerShell):
+#   powershell -ExecutionPolicy Bypass -File scripts\install-packages.ps1 [-Plan] [-Skip id1,id2]
+#   -Plan  print one line per item, "<status><TAB><id><TAB><kind>", and install nothing.
+#          status: installed | install
+#   -Skip  winget package IDs to leave out of this run
+param(
+    [switch]$Plan,
+    [string[]]$Skip = @()
+)
 $ErrorActionPreference = 'Stop'
+# Under -File, "-Skip a,b" arrives as one string; split it.
+$Skip = @($Skip | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 
 $here = Split-Path -Parent $PSScriptRoot
 $list = Get-Content (Join-Path $here 'packages\winget.json') -Raw | ConvertFrom-Json
+$ids = $list.Sources[0].Packages | ForEach-Object { $_.PackageIdentifier } | Where-Object { $Skip -notcontains $_ }
 
 if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
     Write-Error 'winget not found. Install "App Installer" from the Microsoft Store, then re-run.'
 }
 
-$failed = @()
-foreach ($pkg in $list.Sources[0].Packages) {
-    $id = $pkg.PackageIdentifier
+function Test-Installed([string]$id) {
     winget list --id $id --exact --accept-source-agreements *> $null
-    if ($LASTEXITCODE -eq 0) {
+    return $LASTEXITCODE -eq 0
+}
+
+if ($Plan) {
+    foreach ($id in $ids) {
+        $status = if (Test-Installed $id) { 'installed' } else { 'install' }
+        "$status`t$id`tpackage"
+    }
+    $status = if (Get-Command claude -ErrorAction SilentlyContinue) { 'installed' } else { 'install' }
+    "$status`tClaude Code`tcli"
+    exit 0
+}
+
+$failed = @()
+foreach ($id in $ids) {
+    if (Test-Installed $id) {
         Write-Host "==> $id already installed"
         continue
     }
