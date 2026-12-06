@@ -31,6 +31,7 @@ Then use it by typing `/exam-tutor`, or just ask Claude to help you study for an
 - **Be specific with time:** `/exam-tutor Operating Systems 6 hours` fits the plan and depth to that window.
 - **Use active recall:** answer each concept check in your own words rather than "okay".
 - **Ask for visuals:** if a topic feels abstract, say "Explain this using a table or a step-by-step flowchart."
+- **Keep notes in Obsidian:** name your vault in `~/.claude/CLAUDE.md` (e.g. "My Obsidian vault is at `~/Vault`") and the tutor saves the Blueprint, a note per topic, and the review list there, so you can resume in a later session.
 
 ## License
 
