@@ -1,0 +1,11 @@
+{
+  "vault": "~/Vault",
+  "marketplaces": [
+    { "name": "mattpocock", "source": "mattpocock/skills" },
+    { "name": "obsidian-skills", "source": "kepano/obsidian-skills" }
+  ],
+  "plugins": ["mattpocock-skills@mattpocock", "obsidian@obsidian-skills"],
+  "mcpServers": [
+    { "name": "context7", "transport": "http", "url": "https://mcp.context7.com/mcp" }
+  ]
+}
